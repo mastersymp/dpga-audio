@@ -770,7 +770,7 @@ $('#encR').onclick=()=>{encPick='REC';renderSetup();};
 $('#encPush').onclick=()=>{ST.routing=encPick;changed();toast('Routing set to '+ST.routing+'.');};
 $('#reseatBtn').onclick=()=>{if(!ST.aes){ST.aes=true;toast('Cable reseated: link lights steady.');}else toast('Link already OK.');changed();};
 $('#setupBtn').onclick=()=>{const c=$('#setupCard');c.hidden=!c.hidden;encPick=ST.routing;renderSetup();};
-$('#sceneSel').onchange=()=>{const keep={routing:ST.routing,aes:ST.aes};applyScene($('#sceneSel').value);ST=serviceState();ST.routing=keep.routing;ST.aes=keep.aes;indexState();drill=null;renderDrill();changed();toast('Scene: '+SCENE_NAMES[SCENE_ID]+', ready for Praise & Worship.',4000);};
+$('#sceneSel').onchange=()=>{const keep={routing:ST.routing,aes:ST.aes};applyScene($('#sceneSel').value);ST=serviceState();ST.routing=keep.routing;ST.aes=keep.aes;indexState();drill=null;clearInterval(dTimer);$('#drillBtn').textContent='Start a drill';renderDrill();changed();toast('Scene: '+SCENE_NAMES[SCENE_ID]+', ready for Praise & Worship.',4000);};
 $('#sceneBtn').onclick=()=>{const keep={routing:ST.routing,aes:ST.aes};const cab={};ST.inputs.forEach(x=>cab[x.id]=x.cable);
   ST=clone(SCENE);ST.routing=keep.routing;ST.aes=keep.aes;ST.inputs.forEach(x=>x.cable=cab[x.id]);indexState();
   toast(SCENE_ID==='end1129'?'DPGASunday 29 Nov 2026 loaded exactly as saved at the end of service: DCAs 3, 4, 5, 7 and 8, mute groups 2–6, both bass channels and the Instruments and Vox subgroups are muted. Unmute what you need for Praise & Worship.':'DPGASunday 17 Nov 2026 loaded as saved: the lead (DCA 4), BGVs (DCA 5), delay (DCA 7 + mute group 6), bass and BGV 1 are muted. Unmute them for Praise & Worship.',8000);changed();};
