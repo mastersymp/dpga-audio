@@ -269,8 +269,8 @@ const SCENE={inputs:[
  inp('c32',{num:32,name:'',col:'OFF',src:null,on:false,fader:-90,pan:100}),
  inp('a1',{num:'A1',name:'Visual LPTOP',col:'YEi',src:'laptop',aux:true,on:false,fader:-3.3,mg:[5],sends:snd([[1,1,2.5,'POST'],[6,1,-36,'POST'],[8,1,1.8,'POST']])}),
  inp('a2',{num:'A2',name:'',col:'GNi',src:null,aux:true,on:false,fader:-83.4,mg:[5],sends:snd([[1,1,-7.8,'POST'],[8,1,1,'POST']])}),
- inp('a3',{num:'A3',name:'StreamReturn',col:'RDi',src:'zoomL',aux:true,on:false,fader:-90,pan:6,mg:[5]}),
- inp('a4',{num:'A4',name:'StreamReturn',col:'RDi',src:'zoomR',aux:true,on:false,fader:-90,pan:6,mg:[5]}),
+ inp('a3',{num:'A3',name:'StreamReturn',col:'RDi',src:null,ret:true,lr:true,aux:true,trim:1.8,on:false,fader:-90,pan:6,mg:[5]}),
+ inp('a4',{num:'A4',name:'StreamReturn',col:'RDi',src:null,ret:true,lr:true,aux:true,trim:1.8,on:false,fader:-90,pan:6,mg:[5]}),
  inp('a7',{num:'A7',name:'USB L',col:'GNi',src:null,aux:true,on:false,fader:2.5,pan:-100,mg:[5],sends:snd([[8,1,2.5,'POST']])}),
  inp('a8',{num:'A8',name:'USB R',col:'GNi',src:null,aux:true,on:false,fader:2.5,pan:100,mg:[5],sends:snd([[8,1,2.5,'POST']])}),
  inp('f7',{num:'FX4L',name:'Delay Ret L',col:'MGi',src:'fxL',fx:true,fader:2.3,pan:-100,dca:[7],mg:[6],grp:{13:1},sends:snd([[4,1,0,'POST']])}),
@@ -393,6 +393,14 @@ function buildAudio(){
     n.pfl=g(1);(n.post||n.trim).connect(n.pfl);n.pfl._to=A.soloBus;n.pfl._c=false;
     n.meter._src=n.trim;A.in[x.id]=n;wireSendTypes(x);}
   if(A.in.c1&&A.in.c9&&A.in.c9.kf)A.in.c1.trim.connect(A.in.c9.kf);
+  // Stream return: MTX 1/2 out -> ATEM -> vMix -> cheap USB interface -> AUX 3/4 (L/R). Always running, like the real return.
+  {const R=A.ret={};R.in=stereoGain(1);A.mtx.fad.connect(R.in);
+   R.hp=AC.createBiquadFilter();R.hp.type='highpass';R.hp.frequency.value=RET.hp;R.lp=AC.createBiquadFilter();R.lp.type='lowpass';R.lp.frequency.value=RET.lp;
+   R.d=AC.createDelay(1);R.d.delayTime.value=RET.ms/1000;R.sp=AC.createChannelSplitter(2);
+   R.in.connect(R.hp);R.hp.connect(R.lp);R.lp.connect(R.d);R.d.connect(R.sp);
+   if(A.in.a3)R.sp.connect(A.in.a3.stem,0);if(A.in.a4)R.sp.connect(A.in.a4.stem,1);}
+  // AUX 3/4 are assigned straight to Main LR (no bus sends), as in the scene
+  for(const x of ST.inputs)if(x.lr&&A.in[x.id]){const n=A.in[x.id];n.lrd=stereoGain(1);n.pan.connect(n.lrd);n.lrd.connect(A.main.in);}
   for(const id of['b1','b2','b3','b4','b5','b6','b7','b8','b9','b11','b13','b15'])if(ST.buses[id].proc)buildBusProc(A.bus[id],ST.buses[id].proc);
   A.main.in.disconnect();const me=eqBlock(6),mc=compBlock(true);A.main.in.connect(me.in);me.out.connect(mc.in);mc.out.connect(A.main.mute);A.main.eqb=me;A.main.cmp=mc;
   buildFeedback();
@@ -522,6 +530,8 @@ function buildBusProc(node,pr){const e=eqBlock(pr.eq?pr.eq.length:4),c=compBlock
 function applyBusProc(node,pr){if(!node||!node.eqb||!pr)return;setEq(node.eqb,pr);setComp(node.cmp,pr.dyn);}
 // feedback loop: the wedge (S16 out 1) leaks back into the lead mic through the room
 const FB={f:2500,coupleDb:-17};
+// Stream return latency: ATEM (~2 frames, 40 ms) + vMix processing and buffers (~150 ms) + cheap USB interface round trip (~25 ms)
+const RET={ms:215,hp:45,lp:15000};
 function buildFeedback(){const r=AC.createDelay(.1);r.delayTime.value=.011;const pk=AC.createBiquadFilter();pk.type='peaking';pk.frequency.value=FB.f;pk.Q.value=9;pk.gain.value=15;
   const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=FB.f;bp.Q.value=1.2;
   const lim=AC.createDynamicsCompressor();lim.threshold.value=-26;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
@@ -568,7 +578,7 @@ function applyIn(x){const n=A.in&&A.in[x.id];if(!n)return;applyInProc(x);
   setP(n.pan.pan,Math.max(-1,Math.min(1,x.pan/100)));
   for(let b=1;b<=8;b++){const s=x.sends[b];setP(n.sends[b].gain,s&&s.on?lin(s.lvl):0);}
   for(const p of[9,11,13,15])setP(n.grp[p].gain,x.grp[p]?1:0);
-  const live=x.fx||stemActive(x.id);
+  const live=x.fx||x.ret||stemActive(x.id);
   for(let b=1;b<=8;b++){const s=x.sends[b];link(n.sends[b],live&&!!s&&s.on&&s.lvl>-89);}
   for(const p of[9,11,13,15])link(n.grp[p],live&&!!x.grp[p]);}
 function applyBus(id){const b=ST.buses[id],n=A.bus&&A.bus[id];if(!n)return;applyBusProc(n,b.proc);
@@ -673,8 +683,9 @@ function renderMG(){const r=$('#mgRow');r.innerHTML='<span class="sub" style="al
 function chip(txt,state){return `<span class="${state}">${state==='ok'?'✓ ':state==='bad'?'✗ ':''}${txt}</span>`;}
 const arrow='<i>›</i>';
 function inputChain(x){const c=[];
-  const playing=stemActive(x.id)||!!x.fx;
-  c.push(chip(playing?(x.fx?'FX 4 return':'Recording playing'):(x.src?'Nothing recorded on this mic in this part':'Nothing plugged in'),playing?'ok':(x.src?'off':'bad')));
+  const playing=stemActive(x.id)||!!x.fx||!!x.ret;
+  if(x.ret)c.push(chip('Stream return: MTX 1/2 → ATEM → vMix → USB interface, about '+RET.ms+' ms late','ok'));
+  else c.push(chip(playing?(x.fx?'FX 4 return':'Recording playing'):(x.src?'Nothing recorded on this mic in this part':'Nothing plugged in'),playing?'ok':(x.src?'off':'bad')));
   if(x.stage)c.push(chip('S16 · AES50 B',ST.aes?'ok':'bad'));
   else if(!x.aux&&!x.fx)c.push(chip('Local input',x.cable?'ok':'bad'));
   if(x.stage)c.push(chip('Cable',x.cable?'ok':'bad'));
@@ -686,6 +697,8 @@ function inputChain(x){const c=[];
 function postFader(x){const lvl=inGainDb(x);const dcaTxt=x.dca.length?' (with DCA '+x.dca.join(', ')+')':'';
   return chip('Fader '+fmt(lvl<-89?null:lvl)+dcaTxt,lvl<-60?'bad':'ok');}
 function subPath(x,dest){const out=[];
+  if(x.lr){if(dest==='house'){out.push(chip('Assigned straight to Main LR (no buses)','ok'));out.push(chip('Main LR'+(ST.main.on?' '+fmt(ST.main.fader):': muted'),ST.main.on&&ST.main.fader>-60?'ok':'bad'));out.push(chip('S16 out 7/8 · AES50',ST.aes?'ok':'bad'));out.push(chip('House (mono)','ok'));}
+    else out.push(chip('Not sent to the stream: Main LR only','off'));return out;}
   const pairs=Object.keys(x.grp).filter(k=>x.grp[k]);
   if(!pairs.length&&!(x.sends[8]&&x.sends[8].on)&&!(x.sends[2]&&x.sends[2].on))return [chip('No subgroup send','bad')];
   let busId=pairs.length?'b'+pairs[0]:(x.sends[8]&&x.sends[8].on?'b8':'b2');
@@ -704,7 +717,7 @@ function monPath(x,bus){const s=x.sends[bus];const b=ST.buses['b'+bus];const out
   out.push(chip('Bus '+bus+' '+b.name+(bm.length?': '+bm.join(', '):' '+fmt(busGainDb(b))),bm.length||busGainDb(b)<-60?'bad':'ok'));
   out.push(chip('S16 out '+bus+' · AES50',ST.aes?'ok':'bad'));return out;}
 function buildPaths(x){const P=[['Input (before the fader)',inputChain(x)],['→ House',[postFader(x),...subPath(x,'house')]],['→ Stream',[postFader(x),...subPath(x,'stream')]]];
-  if(x.sends[1])P.push(['→ Wedge (Bus 1)',monPath(x,1)]);
+  if(x.sends[1]&&!x.lr)P.push(['→ Wedge (Bus 1)',monPath(x,1)]);
   for(const b of[3,4,5])if(x.sends[b]&&x.sends[b].on)P.push(['→ '+ST.buses['b'+b].name+' in-ear (Bus '+b+')',monPath(x,b)]);
   return P;}
 
@@ -782,6 +795,8 @@ const DRILLS=[
   apply:s=>{s.routing='PLAY';},fixed:s=>s.routing==='REC',ans:'Routing was set to PLAY. In PLAY the 32 channels listen to the card, so they go silent; aux inputs still work. Setup › turn to REC › push to confirm.',card:'Mics and instruments silent, but the laptop and aux inputs still work'},
  {id:'video',seg:'playback',sym:'The media team started a promo video. It\u2019s playing on the screens, but nobody hears it: not the room, not the stream.',hint:'The laptop comes in on an aux input. Check the Aux/FX layer and the mute groups.',
   apply:s=>{s.mg[4]=true;s.inputs.find(x=>x.id==='a1').on=false;},fixed:s=>{const a=s.inputs.find(x=>x.id==='a1');return !inMuted(a)&&inGainDb(a)>-30;},ans:'AUX 1 (Visuals Laptop) was muted, and mute group 5 (Aux ins) was on. Both have to be open before the laptop is heard. Ask media for a heads-up before any video, then mute it again after.',card:'Video, promo or playback has no sound'},
+ {id:'ret',sym:'People in the room say everything sounds doubled, like a slap-back echo, during the songs. The stream sounds normal.',hint:'Something late is being added to the house only. Look at the aux inputs.',
+  apply:s=>{s.mg[4]=false;for(const id of['a3','a4']){const a=s.inputs.find(x=>x.id===id);a.on=true;a.fader=-2;}},fixed:s=>['a3','a4'].every(id=>{const a=s.inputs.find(x=>x.id===id);return inMuted(a)||inGainDb(a)<-30;}),ans:'AUX 3/4 (Stream Return) was open. It brings the stream back from vMix about a fifth of a second late, so the room heard everything twice. It\u2019s only for Zoom calls (Tuesdays) and stays muted on Sundays.',ref:'In the app: Checklist › Tuesday › Zoom. AUX 3/4 must be muted again for Sunday.'},
  {id:'dca5',sym:'The backing vocals have vanished from the house and the stream. The singers say they can still hear themselves in the wedge.',hint:'Wedge sends are pre-fader. What else turns the BGVs down without touching their sends?',
   apply:s=>{s.dca[5].fader=-90;},fixed:s=>s.dca[5].fader>-20,ans:'DCA 5 (BGVs) was pulled all the way down. The wedges are pre-fader, so they kept working.',card:'One mic has no sound, but its meter is moving'},
  {id:'bus13',sym:'No vocals at all in the house or the stream. The singers hear themselves fine. The band sounds normal.',hint:'All the vocals share one path to the house and stream. Look at Bus 9–16.',
