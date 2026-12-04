@@ -153,6 +153,7 @@
     <div class="seg" id="segBtns">
       <button data-seg="pw" class="on">Praise &amp; Worship</button>
       <button data-seg="speak">Speaking</button>
+      <button data-seg="playback">Playback</button>
     </div>
     <button id="playBtn">⏸ Pause</button>
     <button id="fineBtn" title="Fine fader moves">Fine faders</button>
@@ -593,7 +594,7 @@ function applyListen(){if(!AC)return;
 
 /* ================= real multitrack stems ================= */
 // Recorded at the desk's inputs, so they play at true input level (no calibration).
-const STEMSETS={pw:['c1','c2','c3','c5','c6','c7','c8','c9','c15','c16','c17','c19','c21','c22','c23','c24'],speak:['c15','c16','c17','c25']};
+const STEMSETS={pw:['c1','c2','c3','c5','c6','c7','c8','c9','c15','c16','c17','c19','c21','c22','c23','c24'],speak:['c15','c16','c17','c25'],playback:['a1']};   // playback: a minute of Koncept X from the visuals laptop (AUX 1, mono)
 const STEMFEED={pw:{c9:['c9','c10']},speak:{c25:['c25','c27','c28']}};   // one recording feeding two channels (bass DI split; skit/crowd mic)
 let STEMS=false,stemSet=null,stemBufs={},stemSrcs=[],stemLoading=null;
 async function loadStems(set,onProg){const ids=STEMSETS[set];let done=0;const bufs={};
@@ -779,6 +780,8 @@ $('#sceneBtn').onclick=()=>{const keep={routing:ST.routing,aes:ST.aes};const cab
 const DRILLS=[
  {id:'play',sym:'Every mic and instrument went silent at once: house, stream and wedges. The meters on channels 1–32 are flat.',hint:'Something that affects all 32 channels at once but not the aux inputs. Check Setup.',
   apply:s=>{s.routing='PLAY';},fixed:s=>s.routing==='REC',ans:'Routing was set to PLAY. In PLAY the 32 channels listen to the card, so they go silent; aux inputs still work. Setup › turn to REC › push to confirm.',card:'Mics and instruments silent, but the laptop and aux inputs still work'},
+ {id:'video',seg:'playback',sym:'The media team started a promo video. It\u2019s playing on the screens, but nobody hears it: not the room, not the stream.',hint:'The laptop comes in on an aux input. Check the Aux/FX layer and the mute groups.',
+  apply:s=>{s.mg[4]=true;s.inputs.find(x=>x.id==='a1').on=false;},fixed:s=>{const a=s.inputs.find(x=>x.id==='a1');return !inMuted(a)&&inGainDb(a)>-30;},ans:'AUX 1 (Visuals Laptop) was muted, and mute group 5 (Aux ins) was on. Both have to be open before the laptop is heard. Ask media for a heads-up before any video, then mute it again after.',card:'Video, promo or playback has no sound'},
  {id:'dca5',sym:'The backing vocals have vanished from the house and the stream. The singers say they can still hear themselves in the wedge.',hint:'Wedge sends are pre-fader. What else turns the BGVs down without touching their sends?',
   apply:s=>{s.dca[5].fader=-90;},fixed:s=>s.dca[5].fader>-20,ans:'DCA 5 (BGVs) was pulled all the way down. The wedges are pre-fader, so they kept working.',card:'One mic has no sound, but its meter is moving'},
  {id:'bus13',sym:'No vocals at all in the house or the stream. The singers hear themselves fine. The band sounds normal.',hint:'All the vocals share one path to the house and stream. Look at Bus 9–16.',
@@ -1025,8 +1028,11 @@ function renderAll(){renderBank('L');renderBank('R');renderMG();renderSel();rend
 let toastT;function toast(t,ms){let e=$('#toast');if(!e){e=el('div','');e.id='toast';e.style.cssText='position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#232833;border:1px solid var(--line);border-radius:12px;padding:10px 14px;z-index:60;max-width:92vw;font-size:14px;box-shadow:0 6px 20px #000a';document.body.appendChild(e);}
   e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms||2600);}
 function setListen(l){listen=l;document.querySelectorAll('#lisBtns button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));applyListen();renderSel();}
-function setSeg(s,quiet){const prev=seg;seg=s;if(AC&&STEMS&&(s!==prev||!stemSet))useStems(s);document.querySelectorAll('#segBtns button').forEach(b=>b.classList.toggle('on',b.dataset.seg===s));if(AC)renderSel();
-  if(!quiet&&s==='speak'&&!IN.c17.on)toast('Speaking: the Podium (ch 17) is muted in the scene. Unmute it (layer 17-24).',5000);}
+function segHint(s){
+  if(s==='speak'&&!IN.c17.on)toast('Speaking: the Podium (ch 17) is muted in the scene. Unmute it (layer 17-24).',5000);
+  if(s==='playback'&&inMuted(IN.a1)){const s=[];if(!IN.a1.on)s.push('unmute AUX 1');if(ST.mg[4]&&!IN.a1.mgOv)s.push('turn off mute group 5 (Aux ins)');if(dcaMuted(IN.a1.dca))s.push('unmute its DCA');const w=s.join(' and ');toast('Playback: the visuals laptop is on AUX 1 (Aux/FX layer). '+w.charAt(0).toUpperCase()+w.slice(1)+' to hear it.',6000);}}
+function setSeg(s,quiet){const prev=seg;seg=s;const load=AC&&STEMS&&(s!==prev||!stemSet)?useStems(s):null;document.querySelectorAll('#segBtns button').forEach(b=>b.classList.toggle('on',b.dataset.seg===s));if(AC)renderSel();
+  if(!quiet){if(load)load.then(()=>{if(seg===s)segHint(s);});else segHint(s);}}
 document.querySelectorAll('#lisBtns button').forEach(b=>b.onclick=()=>setListen(b.dataset.l));
 document.querySelectorAll('#segBtns button').forEach(b=>b.onclick=()=>setSeg(b.dataset.seg));
 $('#iemSel').onchange=()=>{applyListen();if(listen!=='iem')setListen('iem');};
