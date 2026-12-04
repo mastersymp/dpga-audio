@@ -435,7 +435,7 @@ function applyScene(id){const D=SCENEFILES[id],B=clone(SCENE_BASE);SCENE_ID=id;
 applyScene('end1129');
 ST=serviceState();indexState();
 // dynamics position: PRE = compressor before EQ (from the scene)
-const GATE_SRC=`class G extends AudioWorkletProcessor{constructor(){super();this.p={on:false,mode:'GATE',thr:-60,range:60,att:1,hold:20,rel:100};this.env=0;this.g=1;this.hc=0;this.mn=1;this.n=0;this.port.onmessage=e=>Object.assign(this.p,e.data);}
+const GATE_SRC=`class G extends AudioWorkletProcessor{constructor(){super();this.p={on:false,mode:'GATE',thr:-60,range:60,att:1,hold:20,rel:100};this.env=0;this.g=1;this.hc=0;this.mn=1;this.n=0;this.w=false;this.port.onmessage=e=>{const d=e.data;if(d&&d.watch!==undefined){this.w=d.watch;return;}Object.assign(this.p,d);};}
 process(inp,out){const y=out[0]&&out[0][0];if(!y)return true;const x=inp[0]&&inp[0][0];if(!x){y.fill(0);return true;}const k=(this.p.key&&inp[1]&&inp[1][0])?inp[1][0]:x;const p=this.p,sr=sampleRate;
 if(!p.on){y.set(x);this.g=1;this.post(1,x.length);return true;}
 const thr=Math.pow(10,p.thr/20),fl=Math.pow(10,-p.range/20),aC=Math.exp(-1/(sr*Math.max(p.att,.05)/1000)),rC=Math.exp(-1/(sr*Math.max(p.rel,5)/1000)),dC=Math.exp(-1/(sr*.008)),hS=p.hold*sr/1000;
@@ -443,16 +443,16 @@ const cl=thr*.63,mh=Math.max(hS,sr*.015);for(let i=0;i<x.length;i++){const a=Mat
  if(p.mode==='DUCK'){tgt=open?fl:1;}else{if(open)this.hc=mh;else if(this.hc>0)this.hc--;tgt=(open||this.hc>0)?1:fl;}
  this.g=tgt>this.g?tgt+(this.g-tgt)*aC:tgt+(this.g-tgt)*rC;if(p.mode==='DUCK'&&tgt<this.g)this.g=tgt+(this.g-tgt)*aC;y[i]=x[i]*this.g;if(this.g<this.mn)this.mn=this.g;}
 this.post(null,x.length);return true;}
-post(v,len){this.n+=len;if(this.n>=2048){this.port.postMessage(20*Math.log10(Math.max(v||this.mn,1e-5)));this.n=0;this.mn=1;}}}
+post(v,len){if(!this.w){this.mn=1;return;}this.n+=len;if(this.n>=2048){this.port.postMessage(20*Math.log10(Math.max(v||this.mn,1e-5)));this.n=0;this.mn=1;}}}
 registerProcessor('dpga-gate',G);
-class C extends AudioWorkletProcessor{constructor(){super();this.p={thr:-20,ratio:4,knee:0,att:10,rel:100};this.env=0;this.gl=1;this.n=0;this.mn=0;this.port.onmessage=e=>Object.assign(this.p,e.data);}
-process(inp,out){const o=out[0];if(!o||!o.length)return true;const x=inp[0]||[];const k=(inp[1]&&inp[1].length)?inp[1]:null;const p=this.p,sr=sampleRate,N=o[0].length;
+class C extends AudioWorkletProcessor{constructor(){super();this.p={thr:-20,ratio:4,knee:0,att:10,rel:100};this.env=0;this.gl=1;this.n=0;this.mn=0;this.w=false;this.port.onmessage=e=>{const d=e.data;if(d&&d.watch!==undefined){this.w=d.watch;return;}Object.assign(this.p,d);};}
+process(inp,out){const o=out[0];if(!o||!o.length)return true;const x=inp[0]||[];const k=(inp[1]&&inp[1].length)?inp[1]:x;const p=this.p,sr=sampleRate,N=o[0].length;
 const aC=Math.exp(-1/(sr*Math.max(p.att,.05)/1000)),rC=Math.exp(-1/(sr*Math.max(p.rel,5)/1000)),r=Math.max(1,Math.min(100,p.ratio)),kn=p.knee,thr=p.thr;
 for(let i=0;i<N;i++){let a=0;if(k)for(let c=0;c<k.length;c++){const v=Math.abs(k[c][i]);if(v>a)a=v;}
  this.env=a>this.env?a+(this.env-a)*aC:a+(this.env-a)*rC;
  if((i&7)===0){const ov=20*Math.log10(this.env+1e-9)-thr;let gr=0;if(kn>0&&Math.abs(ov)<=kn/2)gr=(1/r-1)*Math.pow(ov+kn/2,2)/(2*kn);else if(ov>0)gr=(1/r-1)*ov;this.gl=Math.pow(10,gr/20);if(gr<this.mn)this.mn=gr;}
  for(let c=0;c<o.length;c++){const xi=x[c]||x[0];o[c][i]=xi?xi[i]*this.gl:0;}}
-this.n+=N;if(this.n>=2048){this.port.postMessage(this.mn);this.n=0;this.mn=0;}return true;}}
+if(this.w){this.n+=N;if(this.n>=2048){this.port.postMessage(this.mn);this.n=0;this.mn=0;}}else this.mn=0;return true;}}
 registerProcessor('dpga-comp',C);`;
 let WORKLET=false;
 function mkAC(){const C=window.AudioContext||window.webkitAudioContext;try{return new C({latencyHint:'playback'});}catch(e){return new C();}}
@@ -469,13 +469,17 @@ function fallbackGate(n){const merger=AC.createChannelMerger(2),sp=AC.createScri
   return {merger,sp,p:s.p};}
 async function loadWorklet(){try{const u=URL.createObjectURL(new Blob([GATE_SRC],{type:'application/javascript'}));await AC.audioWorklet.addModule(u);WORKLET=true;}catch(e){WORKLET=false;}}
 const EQT={LCut:'highpass',HCut:'lowpass',LShv:'lowshelf',HShv:'highshelf',PEQ:'peaking',VEQ:'peaking'};
-function eqBlock(nb){nb=nb||4;const b={in:g(1),out:g(1),dry:g(0),wet:g(1),bands:[],live:false};let last=b.in;
-  for(let i=0;i<nb;i++){const f=AC.createBiquadFilter();if(i)last.connect(f);last=f;b.bands.push(f);}b.wet.connect(b.out);b.in.connect(b.dry);b.dry.connect(b.out);return b;}
+function eqBlock(nb){nb=nb||4;const b={in:g(1),out:g(1),dry:g(1),wet:g(1),bands:[],live:false,key:'off'};
+  for(let i=0;i<nb;i++){const f=AC.createBiquadFilter();b.bands.push(f);}b.wet.connect(b.out);b.in.connect(b.dry);b.dry.connect(b.out);return b;}
 function compBlock(st){const c={st:!!st,in:g(1),out:g(1),dry:g(0),wet:g(1),comp:AC.createDynamicsCompressor(),mk:g(1),mode:'off'};c.wet.connect(c.out);c.in.connect(c.dry);c.dry.connect(c.out);return c;}
 function setEq(b,pr){if(!pr||!pr.eq)return;pr.eq.forEach((e,i)=>{const f=b.bands[i];f.type=EQT[e.t]||'peaking';setP(f.frequency,e.f);
   if(f.type==='highpass'||f.type==='lowpass'){setP(f.Q,.707);setP(f.gain,0);}else if(f.type==='peaking'){setP(f.Q,e.q);setP(f.gain,e.g);}else{setP(f.Q,.707);setP(f.gain,e.g);} });
-  setP(b.wet.gain,pr.eqOn?1:0);setP(b.dry.gain,pr.eqOn?0:1);
-  if(pr.eqOn&&!b.live){b.in.connect(b.bands[0]);b.bands[b.bands.length-1].connect(b.wet);try{b.dry.disconnect(b.out);}catch(e){}b.live=true;}else if(!pr.eqOn&&b.live){try{b.in.disconnect(b.bands[0]);}catch(e){}try{b.bands[b.bands.length-1].disconnect(b.wet);}catch(e){}b.dry.connect(b.out);b.live=false;}}
+  // CPU: only bands that change the sound are in the chain (a flat band does nothing but still costs a filter)
+  const act=pr.eqOn?b.bands.filter((f,i)=>{const e=pr.eq[i];if(!e)return false;const ty=EQT[e.t]||'peaking';return ty==='highpass'||ty==='lowpass'||Math.abs(e.g)>=.05;}):null;
+  const key=act?act.map(f=>b.bands.indexOf(f)).join(','):'off';if(key===b.key)return;b.key=key;
+  try{b.in.disconnect();}catch(e){}for(const f of b.bands){try{f.disconnect();}catch(e){}}
+  if(!act){b.in.connect(b.dry);setP(b.dry.gain,1);setP(b.wet.gain,0);b.live=false;return;}
+  setP(b.dry.gain,0);setP(b.wet.gain,1);let last=b.in;for(const f of act){last.connect(f);last=f;}last.connect(b.wet);b.live=true;}
 // Browsers' DynamicsCompressor adds hidden automatic make-up gain (Chromium/WebKit kernel). The X32 doesn't, so we cancel it.
 function autoMakeupDb(thr,knee,ratio){const l2d=x=>20*Math.log10(Math.max(x,1e-12)),d2l=x=>Math.pow(10,x/20);const lt=d2l(thr);
   const kc=(x,k)=>x<lt?x:lt+(1-Math.exp(-k*(x-lt)))/k;
@@ -487,8 +491,11 @@ function autoMakeupDb(thr,knee,ratio){const l2d=x=>20*Math.log10(Math.max(x,1e-1
 function keyNodeFor(idx){if(!A.in)return null;if(idx>=1&&idx<=32)return A.in['c'+idx]&&A.in['c'+idx].trim;if(idx>=33&&idx<=40)return A.in['a'+(idx-32)]&&A.in['a'+(idx-32)].trim;
   if(idx===47)return A.in.f7&&A.in.f7.trim;if(idx===48)return A.in.f8&&A.in.f8.trim;
   if(idx>=49&&idx<=64){const n=idx-48,id=n<=8?'b'+n:'b'+(n%2?n:n-1);return A.bus[id]&&A.bus[id].fad;}return null;}
+// CPU: only the gate/compressor whose meter is on screen sends readings from the audio thread
+let grWatched=null;function watchGR(node){if(node===grWatched)return;if(grWatched&&grWatched.port)grWatched.port.postMessage({watch:false});grWatched=node;if(node&&node.port)node.port.postMessage({watch:true});}
 function compGR(c){return c.mode==='wk'?(c.gr||0):c.comp.reduction;}
-function setComp(c,d){if(!d){setP(c.dry.gain,1);setP(c.wet.gain,0);return;}const ext=!!(d.key&&WORKLET&&keyNodeFor(d.key));const mode=!d.on?'off':ext?'wk':'nat';const key=ext?keyNodeFor(d.key):null;
+function setComp(c,d){if(!d){setP(c.dry.gain,1);setP(c.wet.gain,0);return;}const ext=!!(d.key&&WORKLET&&keyNodeFor(d.key));const mode=!d.on?'off':ext?'wk':'nat';
+  const key=ext?keyNodeFor(d.key):null;
   if(mode==='nat'){const k=c.comp;setP(k.threshold,Math.max(-100,d.thr));setP(k.ratio,Math.min(20,Math.max(1,d.ratio)));setP(k.knee,Math.min(40,d.knee*2));
     k.attack.setValueAtTime(Math.max(.001,d.att/1000),T());k.release.setValueAtTime(Math.min(1,Math.max(.01,d.rel/1000)),T());
     const thr=Math.max(-100,d.thr),r=Math.min(20,Math.max(1,d.ratio)),kn=Math.min(40,d.knee*2);setP(c.mk.gain,lin(d.gain-autoMakeupDb(thr,kn,r)));}
@@ -502,7 +509,7 @@ function setComp(c,d){if(!d){setP(c.dry.gain,1);setP(c.wet.gain,0);return;}const
   off(c.in,c.comp);off(c.comp,c.mk);off(c.mk,c.wet);if(c.wk){off(c.in,c.wk);off(c.wk,c.mk);}if(c.keyNode&&c.kf)off(c.keyNode,c.kf);off(c.dry,c.out);
   if(mode==='off')c.dry.connect(c.out);
   else if(mode==='nat'){c.in.connect(c.comp);c.comp.connect(c.mk);c.mk.connect(c.wet);}
-  else{c.in.connect(c.wk,0,0);key.connect(c.kf);c.wk.connect(c.mk);c.mk.connect(c.wet);}
+  else{c.in.connect(c.wk,0,0);if(key)key.connect(c.kf);c.wk.connect(c.mk);c.mk.connect(c.wet);}
   c.mode=mode;c.keyNode=key;}
 // build input processing; returns output node
 function buildInProc(x,n){
@@ -510,7 +517,7 @@ function buildInProc(x,n){
   n.h1=AC.createBiquadFilter();n.h2=AC.createBiquadFilter();n.h1.type=n.h2.type='highpass';n.hdry=g(0);n.hwet=g(1);n.hout=g(1);
   n.trim.connect(n.h1);n.h1.connect(n.h2);n.h2.connect(n.hwet);n.hlive=true;n.hwet.connect(n.hout);n.trim.connect(n.hdry);n.hdry.connect(n.hout);
   let after=n.hout;
-  n.kf=AC.createBiquadFilter();n.kf.type='allpass';if(!(x.proc.gate&&x.proc.gate.key))n.hout.connect(n.kf);
+  n.kf=AC.createBiquadFilter();n.kf.type='allpass';n.kfLive=false;
   if(WORKLET){n.gw=new AudioWorkletNode(AC,'dpga-gate',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[1]});n.hout.connect(n.gw,0,0);n.gw.port.onmessage=e=>{n.gr=e.data;};n.setGate=q=>n.gw.port.postMessage(q);n.kf.connect(n.gw,0,1);after=n.gw;}
   else{const fb=fallbackGate(n);n.hout.connect(fb.merger,0,0);n.kf.connect(fb.merger,0,1);n.setGate=q=>Object.assign(fb.p,q);n.gw=fb.sp;after=fb.sp;}
   n.eqb=eqBlock();n.cmp=compBlock(false);n.procIn=after;n.post=g(1);wireOrder(x,n);return n.post;}
@@ -521,9 +528,11 @@ function wireOrder(x,n){if(!n.eqb)return;try{n.procIn.disconnect();}catch(e){}tr
   if(n.rtaTap)n.post.connect(n.rtaTap);}
 function applyInProc(x){const n=A.in&&A.in[x.id];if(!n||!n.eqb||!x.proc)return;const p=x.proc;
   if(p.hpf){setP(n.h1.frequency,p.hpf.f);setP(n.h2.frequency,p.hpf.f);setP(n.hwet.gain,p.hpf.on?1:0);setP(n.hdry.gain,p.hpf.on?0:1);
-    if(p.hpf.on&&!n.hlive){n.trim.connect(n.h1);n.h2.connect(n.hwet);n.hlive=true;}else if(!p.hpf.on&&n.hlive!==false){try{n.trim.disconnect(n.h1);}catch(e){}try{n.h2.disconnect(n.hwet);}catch(e){}n.hlive=false;}}
+    if(p.hpf.on&&!n.hlive){n.trim.connect(n.h1);n.h2.connect(n.hwet);n.hlive=true;}else if(!p.hpf.on&&n.hlive!==false){try{n.trim.disconnect(n.h1);}catch(e){}try{n.h2.disconnect(n.hwet);}catch(e){}n.hlive=false;}
+    if(p.hpf.on&&n.hdryOn!==false){try{n.trim.disconnect(n.hdry);}catch(e){}n.hdryOn=false;}else if(!p.hpf.on&&n.hdryOn===false){n.trim.connect(n.hdry);n.hdryOn=true;}}
   if(n.kf&&p.gate){const k=p.gate.kf;if(!k||!k.on){n.kf.type='allpass';}else if(/^LC/.test(k.t)){n.kf.type='highpass';setP(n.kf.Q,.707);}else if(/^HC/.test(k.t)){n.kf.type='lowpass';setP(n.kf.Q,.707);}else{n.kf.type='bandpass';setP(n.kf.Q,parseFloat(k.t)||2);}if(k)setP(n.kf.frequency,k.f);}
-  if(n.setGate&&p.gate)n.setGate(Object.assign({},p.gate,{key:true}));
+  if(n.kf&&p.gate&&!p.gate.key){const want=!!(p.gate.kf&&p.gate.kf.on);if(want!==!!n.kfLive){try{if(want)n.hout.connect(n.kf);else n.hout.disconnect(n.kf);}catch(e){}n.kfLive=want;}}
+  if(n.setGate&&p.gate)n.setGate(Object.assign({},p.gate,{key:!!(p.gate.key||(p.gate.kf&&p.gate.kf.on))}));
   setEq(n.eqb,p);setComp(n.cmp,p.dyn);}
 function buildBusProc(node,pr){const e=eqBlock(pr.eq?pr.eq.length:4),c=compBlock(node.in.channelCount===2);node.in.disconnect();node.in.connect(e.in);e.out.connect(c.in);c.out.connect(node.mute);node.eqb=e;node.cmp=c;
   for(const f of e.bands){f.channelCountMode='max';}return node;}
@@ -981,9 +990,9 @@ function drawTF(){const cv=$('#tfc');if(!cv)return;const h=hasProc();if(!h)retur
 function tapRTA(){if(!A.rta&&AC){A.rta=AC.createAnalyser();A.rta.fftSize=4096;A.rta.smoothingTimeConstant=.82;}if(!A.rta)return;
   if(A.rtaSrc){try{A.rtaSrc.disconnect(A.rta);}catch(e){}A.rtaSrc=null;}
   const h=ADV?hasProc():null;if(!h)return;const node=h.kind==='in'?h.n.post:h.n.cmp.out;node.connect(A.rta);A.rtaSrc=node;}
-function advTick(){if(!ADV||!AC)return;const h=hasProc();if(!h)return;
+function advTick(){if(!ADV||!AC){if(grWatched)watchGR(null);return;}const h=hasProc();if(!h){watchGR(null);return;}
   const a=h.kind==='in'?h.n.meter:h.n.meter;if(a){const b=new Float32Array(512);a.getFloatTimeDomainData(b);let pk=0;for(const v of b)pk=Math.max(pk,Math.abs(v));const db=pk>0?20*Math.log10(pk):-90;h.n.lastLv=h.n.lastLv==null?db:Math.max(db,h.n.lastLv-1.2);}
-  const gr=$('#grBar');if(gr){const v=selTab==='gate'?(h.n.gr||0):compGR(h.n.cmp);gr.style.width=Math.min(100,Math.abs(v)/30*100)+'%';gr.title=v.toFixed(1)+' dB';}
+  const gr=$('#grBar');watchGR(gr?(selTab==='gate'?h.n.gw:(h.n.cmp&&h.n.cmp.wk)):null);if(gr){const v=selTab==='gate'?(h.n.gr||0):compGR(h.n.cmp);gr.style.width=Math.min(100,Math.abs(v)/30*100)+'%';gr.title=v.toFixed(1)+' dB';}
   const gl=$('#gLv'),gth=$('#gTh');if(gl&&h.o.proc.gate){gl.style.width=Math.max(0,(h.n.lastLv+80)/80*100)+'%';gth.style.left=((h.o.proc.gate.thr+80)/80*100)+'%';}
   if((advTick.f=(advTick.f||0)+1)%3===0){drawEQ();drawTF();}}
 $('#advBtn').onclick=()=>{ADV=!ADV;$('#advBtn').classList.toggle('on',ADV);if(ADV&&sel&&sel.t==='in'&&!IN[sel.id].proc)sel={t:'in',id:'c23'};selTab=ADV?'eq':'route';renderAll();
