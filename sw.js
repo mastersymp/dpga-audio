@@ -1,5 +1,5 @@
 // DPGA Audio offline cache. Change VERSION whenever you upload new files.
-const VERSION = 'dpga-audio-2026-12-04-1300';
+const VERSION = 'dpga-audio-2026-12-09-1847';
 const FILES = ['./', 'index.html', 'sim.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
