@@ -214,9 +214,22 @@
   .field select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
   .bdev{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--muted);margin:0 0 12px;white-space:pre-wrap;word-break:break-word}
   .bq{background:#1d2c3d;border:1px solid #2f4a66;color:#bcd9f5;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 10px}
-  .upbar{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:10;background:var(--accent);color:#141414;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .upbar{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:10;background:var(--accent);color:#141414;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .upbar[hidden]{display:none}
+  body.upd .fab{bottom:calc(136px + env(safe-area-inset-bottom))}
   .upbar span{flex:1}
   .upbar button{background:#141414;color:var(--accent);border:0;border-radius:8px;padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer}
+  .hup{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .hst{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .hst i{width:8px;height:8px;border-radius:50%;background:#5f8f3a;display:inline-block}
+  .hst.new i{background:var(--accent)}.hst.new{color:var(--text)}
+  .hbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+  .hbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hbtn.spin svg{animation:hspin .9s linear infinite}
+  @keyframes hspin{to{transform:rotate(360deg)}}
+  .hbtn{position:relative}.hbtn.new::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .brand .sub{flex-basis:100%;order:3}
+  @media (max-width:520px){h1{font-size:17px}.brand{gap:8px}.hst{display:none}.hbtn{width:38px;height:38px;border-radius:11px}}
   .upbox{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 4px}
   .upbox div{flex:1;font-size:13.5px;color:var(--muted)}
   .upbox b{color:var(--text);display:block;font-size:15px}
@@ -236,6 +249,7 @@
 <header>
   <div class="brand">
     <img src="icon.svg" alt="" style="width:30px;height:30px;align-self:center;border-radius:7px"><h1>DPGA Audio <span id="vtitle">Troubleshooting</span></h1>
+    <div class="hup"><span class="hst" id="hSt"><i></i><span id="hTxt">App · 12 Dec</span></span><button type="button" class="hbtn" id="hBtn" aria-label="Check for updates" title="Check for updates"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.3-5.6L20 7.5"/><path d="M20 3v4.5h-4.5"/></svg></button></div>
     <span class="sub">Updated 12 Dec 2026 · X32 Compact · S16 on AES50 B · Patch list v6.0</span>
   </div>
   <div class="hdr-tools" id="tools-fix">
@@ -1477,16 +1491,17 @@
 (function(){
   function $(id){return document.getElementById(id);}
   function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2200);}
-  var btn=$('upBtn'),ver=$('upVer'),bar=$('upBar'),sw='serviceWorker' in navigator && /^https?:/.test(location.protocol);
+  var btn=$('upBtn'),hBtn=$('hBtn'),ver=$('upVer'),bar=$('upBar'),sw='serviceWorker' in navigator && /^https?:/.test(location.protocol);
   var hadCtrl=sw&&!!navigator.serviceWorker.controller,checking=false;
   function showVer(){
     if(!window.caches){ver.textContent='Updated 12 Dec 2026';return;}
     caches.keys().then(function(k){var v=k.filter(function(x){return /^dpga-audio-/.test(x);}).sort().pop();
+      if(v){var m=v.match(/(\d{4})-(\d\d)-(\d\d)/);if(m)$('hTxt').textContent='App · '+(+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m[2]-1];}
       ver.textContent=v?v.replace('dpga-audio-','').replace(/^(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)$/,'$3/$2/$1 $4:$5'):'Updated 12 Dec 2026';}).catch(function(){});
   }
-  function ready(){bar.hidden=false;}
+  function ready(){bar.hidden=false;document.body.classList.add('upd');$('hSt').classList.add('new');hBtn.classList.add('new');hBtn.title='Update ready: tap to update';$('hTxt').textContent='Update ready';}
   $('upNow').addEventListener('click',function(){location.reload();});
-  if(!sw){btn.addEventListener('click',function(){toast('Open the app from its web link to get updates');});showVer();return;}
+  if(!sw){var off=function(){toast('Open the app from its web link to get updates');};btn.addEventListener('click',off);hBtn.addEventListener('click',off);showVer();return;}
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(!hadCtrl){hadCtrl=true;return;}           /* first install, nothing to update */
     if(checking){location.reload();return;}      /* user tapped Check for updates */
@@ -1503,14 +1518,17 @@
       });
     });
   }
-  btn.addEventListener('click',function(){
+  function busy(on,label){btn.disabled=on;btn.textContent=label;hBtn.classList.toggle('spin',on);hBtn.disabled=on;}
+  function run(){
+    if(!bar.hidden){location.reload();return;}
     if(!navigator.onLine){toast('No internet. Try again when you\'re online.');return;}
-    checking=true;btn.disabled=true;btn.textContent='Checking…';
+    checking=true;busy(true,'Checking…');
     check().then(function(found){
-      if(found){btn.textContent='Updating…';setTimeout(function(){location.reload();},1500);}
-      else{checking=false;btn.disabled=false;btn.textContent='Check for updates';toast('You have the latest version');}
-    }).catch(function(){checking=false;btn.disabled=false;btn.textContent='Check for updates';toast('Couldn\'t check. Try again later.');});
-  });
+      if(found){btn.textContent='Updating…';toast('Updating…');setTimeout(function(){location.reload();},1500);}
+      else{checking=false;busy(false,'Check for updates');toast('You have the latest version');}
+    }).catch(function(){checking=false;busy(false,'Check for updates');toast('Couldn\'t check. Try again later.');});
+  }
+  btn.addEventListener('click',run);hBtn.addEventListener('click',run);
   navigator.serviceWorker.ready.then(function(){setTimeout(showVer,1500);});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine)check().catch(function(){});});
   showVer();
