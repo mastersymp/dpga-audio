@@ -1,6 +1,6 @@
 # DPGA Audio
 
-Sound tech app for Duhaney Park Gospel Assembly: troubleshooting, Sunday checklist, podium mutes, X32 patch list, signal flow and a problem log. It installs on a phone and works offline after the first open.
+Sound tech app for Duhaney Park Gospel Assembly: troubleshooting, Sunday checklist, podium mutes, X32 patch list, signal flow, a feedback finder and a problem log. It installs on a phone and works offline after the first open.
 
 ## Files
 

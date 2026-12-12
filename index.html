@@ -179,6 +179,30 @@
   .sharegrid b{display:block;font-size:15px}.sharegrid span{color:var(--muted);font-size:12.5px}
   .entry .x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
 
+  /* feedback finder */
+  .rgo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+  .rgo .btn{min-height:48px;font-size:16px;padding:10px 22px}
+  .rread{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;transition:background .2s,border-color .2s}
+  .rread.watch{border-color:#6b4a1a;background:#251e12}
+  .rread.hit{border-color:#a33;background:linear-gradient(180deg,#3d1a1a,#221414)}
+  .rread .st{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+  .rread.hit .st{color:#ff9b94}.rread.watch .st{color:#ffd77a}
+  .rread .hz{font-size:46px;font-weight:800;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .rread .bands{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .rread .bands span{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}
+  .rread .bands b{color:var(--accent)}
+  #rcv{width:100%;height:120px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+  .rhist{display:flex;flex-direction:column;gap:6px}
+  .rh{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .rh time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px;flex:0 0 auto}
+  .rh .f{font-weight:800;font-size:17px;min-width:84px;font-variant-numeric:tabular-nums}
+  .rh .m{flex:1;color:var(--muted);font-size:13.5px}
+  .rh .m b{color:var(--text);font-weight:600}
+  .rh .n{background:#5a2323;color:#ffb3ad;border-radius:999px;font-size:12px;font-weight:800;padding:1px 8px}
+  .rh button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;font-size:12.5px;padding:6px 9px;cursor:pointer}
+  .rwarn{background:#3a2a12;border:1px solid #6b4a1a;color:#ffd79a;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+  .rwarn a{color:#ffd79a}
+
   /* chrome */
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:rgba(15,17,21,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .tabbar button{flex:1;background:none;border:0;color:var(--muted);padding:8px 2px 9px;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
@@ -186,7 +210,7 @@
   .tabbar button.on{color:var(--accent)}
   .fab{position:fixed;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:7;background:var(--accent);color:#141414;border:0;border-radius:999px;padding:11px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;display:flex;align-items:center;gap:6px}
   .fab .badge{background:#141414;color:var(--accent);border-radius:999px;font-size:11px;padding:0 6px}
-  body[data-v="v-log"] .fab{display:none}
+  body[data-v="v-log"] .fab,body[data-v="v-ring"] .fab{display:none}
   .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:var(--text);color:#111;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;white-space:nowrap}
   .toast.show{opacity:1}
   @media (prefers-reduced-motion: reduce){ .dot{display:none} }
@@ -202,7 +226,7 @@
 <header>
   <div class="brand">
     <img src="icon.svg" alt="" style="width:30px;height:30px;align-self:center;border-radius:7px"><h1>DPGA Audio <span id="vtitle">Troubleshooting</span></h1>
-    <span class="sub">Updated 26 Nov 2026 · X32 Compact · S16 on AES50 B · Patch list v6.0</span>
+    <span class="sub">Updated 12 Dec 2026 · X32 Compact · S16 on AES50 B · Patch list v6.0</span>
   </div>
   <div class="hdr-tools" id="tools-fix">
     <div class="search">
@@ -340,6 +364,7 @@
           <li>Unmute lead, then BGVs, before the next song.</li>
         </ol>
         <p class="note">Never boost EQ to fix feedback. Pull the level down first.</p>
+        <button type="button" class="btn" data-go="v-ring">Find the ringing note</button>
       </div>
     </details>
 
@@ -352,6 +377,7 @@
           <li><b>Headset (ch18):</b> lower it a few dB and its monitor send; mic near the mouth, not the chest.</li>
           <li>A mic nobody is using is ringing? Mute it until it's needed.</li>
         </ul>
+        <button type="button" class="btn" data-go="v-ring" style="margin-bottom:4px">Find the ringing note</button>
       </div>
     </details>
 
@@ -655,6 +681,10 @@
       <p class="note" style="margin-bottom:0">Then open it from the <b>DPGA Audio</b> icon on your home screen. It works offline, and updates itself when you're online.</p>
     </div>
   </details>
+  <div class="section-title">Tools</div>
+  <div class="links">
+    <a href="#ring" data-go="v-ring"><div class="ic" style="background:#3a1f1f;color:#ff9b94">Hz</div><div><b>Feedback finder</b><span>Hold the phone up while something rings. It tells you the frequency and the X32 EQ band.</span></div></a>
+  </div>
   <div class="section-title">Links</div>
   <div class="links">
     <a id="simlink" href="sim.html"><div class="ic" style="background:#2b2412;color:#e0a526">X32</div><div><b>Practice console</b><span>A practice X32 set up like DPGASunday: listen to the house, stream and wedges, and run fault drills. Headphones on.</span></div></a>
@@ -694,6 +724,49 @@
 
   <div class="section-title">Words used in this app</div>
   <div class="ref" id="glossary"><div><b>DCA</b>A fader that controls a group of channels at once without carrying sound itself. Select a DCA on the desk to see which channels it controls.</div><div><b>Channel</b>One input: a mic, instrument or playback source, with its own gain, mute and fader.</div><div><b>Gain</b>How much the mic is boosted at the input. Set once (about −18 dB), then leave it.</div><div><b>Bus</b>A mix that channels feed into: a monitor mix, an FX send or a subgroup.</div><div><b>Subgroup</b>A bus that groups related channels before Main LR, like all vocals (13/14) or drums (9/10).</div><div><b>Send</b>How much of a channel goes to a bus.</div><div><b>Pre-fader</b>A send that ignores the channel fader. Used for monitors, so house moves don't change the band's mix.</div><div><b>Post-fader</b>A send that follows the channel fader. Used for the stream and delay.</div><div><b>Main LR</b>The main mix for the room speakers.</div><div><b>Matrix (MTX)</b>A mix built from buses and sent somewhere else. MTX 1/2 is the stream.</div><div><b>Sends on Fader</b>Turns the faders into send levels for one bus (button #8 for the stream). Press again to turn it off.</div><div><b>Mute group</b>A button that mutes a set of channels at once. If something's silent, check none is lit.</div><div><b>FX return</b>Where an effect (like the delay) comes back into the desk.</div><div><b>S16</b>The stage box in the music room: stage mics in, monitors and PA out.</div><div><b>AES50</b>The single cable linking the S16 and the X32. It runs from the S16’s A port to port B on the X32.</div><div><b>Scene</b>A saved snapshot of the whole desk. Load DPGASunday to start.</div><div><b>Scene safe</b>Settings a scene load won't change, like routing and PLAY/REC.</div><div><b>PLAY/REC</b>Routing mode. REC = live inputs (service). PLAY = card playback (virtual soundcheck).</div><div><b>Talkback</b>The mic you use to talk to the band's in-ears (Talk A) or the singers' wedges (Talk B).</div><div><b>IEM</b>In-ear monitors, worn by the musicians.</div><div><b>Wedge</b>A floor monitor speaker. The singers share two on Bus 1.</div><div><b>DI box</b>Turns an instrument's output into a mic-level signal for the desk. Has a ground lift for hum.</div><div><b>Phantom power</b>Power sent down the mic cable for condenser mics.</div><div><b>Clipping</b>A signal too loud for the meter (red). It sounds harsh: lower the gain.</div><div><b>Feedback</b>The squeal when a mic picks up its own sound from a speaker. Pull the level down first.</div></div>
+</div>
+
+<!-- FEEDBACK FINDER -->
+<div class="view" id="v-ring">
+  <p class="note" style="margin:4px 2px 10px">Hear a ring or squeal? Tap <b>Start</b> and hold the phone up in the room. It picks out the note that keeps ringing and tells you which X32 EQ band it's in.</p>
+  <div class="rwarn" id="rNoMic" hidden></div>
+  <div class="rgo">
+    <button class="btn primary" id="rStart" type="button">Start listening</button>
+    <div class="chips" id="rSens" style="margin:0"><button data-s="low">Less sensitive</button><button class="on" data-s="mid">Normal</button><button data-s="high">More sensitive</button></div>
+  </div>
+  <div class="rread" id="rRead">
+    <div class="st" id="rSt">Not listening</div>
+    <div class="hz" id="rHz">– – –</div>
+    <div class="note" id="rSub">Tap Start, then let it listen while it rings.</div>
+    <div class="bands" id="rBands" hidden></div>
+  </div>
+  <canvas id="rcv" aria-hidden="true"></canvas>
+
+  <div class="first" style="margin-top:14px"><b>First:</b> pull down the fader or wedge send of the mic that's ringing. The frequency is for the log and for Omar to set a cut later.</div>
+
+  <div class="section-title">Caught today <button class="btn" id="rClear" type="button" style="float:right;padding:3px 10px;font-size:12px;margin-top:-4px">Clear</button></div>
+  <div class="rhist" id="rHist"></div>
+  <div class="empty" id="rNone" style="display:block;padding:12px">Nothing caught yet. The same note showing up again and again is the one to cut.</div>
+
+  <details class="icard" style="margin-top:14px">
+    <summary>How to use it</summary>
+    <div class="body">
+      <ol>
+        <li>Open the app from the web link or the installed icon. The mic doesn't work from a downloaded file or inside WhatsApp.</li>
+        <li>Tap <b>Start</b> and allow the microphone.</li>
+        <li><b>Red = caught:</b> a steady, narrow note that kept ringing. <b>Amber</b> means it's watching a note but isn't sure yet.</li>
+        <li>Deal with the ring first, then tap <b>Log</b> on the caught note so it goes into the problem log with the time.</li>
+        <li>Too many false alarms during songs? Use <b>Less sensitive</b>. It's most reliable when the room is quiet apart from the ring.</li>
+      </ol>
+      <h5>What the numbers mean</h5>
+      <ul style="margin:4px 0 6px;padding-left:20px;font-size:14.5px">
+        <li><b>GEQ</b>: the nearest fader on the X32's 31-band graphic EQ.</li>
+        <li><b>PEQ</b>: the closest frequency the X32 channel or bus EQ can be set to.</li>
+        <li><b>Note</b>: the musical note, if that's easier to say out loud.</li>
+      </ul>
+      <p class="note">A phone mic isn't a measurement mic, so this finds the ringing note but doesn't measure how loud the room is. Don't change EQ or the scene during service unless Omar has shown you how.</p>
+    </div>
+  </details>
 </div>
 
 <!-- LOG -->
@@ -759,11 +832,13 @@
   var tabbar=$('tabbar');
   function show(v){
     [].forEach.call(document.querySelectorAll('.view'),function(x){x.classList.toggle('on',x.id===v);});
-    var title='Log';
+    var title=v==='v-ring'?'Feedback finder':'Log';
     [].forEach.call(tabbar.children,function(b){var on=b.dataset.v===v;b.classList.toggle('on',on);if(on)title=b.dataset.t;});
     $('vtitle').innerHTML=title; document.body.dataset.v=v; window.scrollTo(0,0);
     if(v==='v-flow') startFlow(); else stopTrace();
+    if(v!=='v-ring' && window.dpgaRingStop) window.dpgaRingStop();
   }
+  document.addEventListener('click',function(e){var a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();show(a.dataset.go);});
   tabbar.addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.dataset.v);});
   $('fab').addEventListener('click',function(){show('v-log');});
 
@@ -1111,6 +1186,161 @@
   $('shCopy').addEventListener('click',function(){if(log.length)copyText(logText());});
   twoTap($('clearLog'),'Clear log',function(){if(!log.length){toast('Nothing to clear');return;}log=[];store(KEY,log);renderLog();toast('Log cleared');});
   function tick(){$('clock').textContent='· now '+hhmm(Date.now());} tick(); setInterval(tick,15000);
+  /* ---------- feedback finder ---------- */
+  var GEQ=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
+  var NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  function fmtHz(f){return f>=1000?(f/1000).toFixed(f>=10000?1:2).replace(/\.?0+$/,'')+' kHz':Math.round(f)+' Hz';}
+  function fmtK(f){return f>=1000?(f/1000).toFixed(f>=10000?1:2).replace(/\.?0+$/,'')+'k':String(f>=100?Math.round(f):Math.round(f*10)/10);}
+  function geqBand(f){var best=GEQ[0];GEQ.forEach(function(g){if(Math.abs(Math.log(f/g))<Math.abs(Math.log(f/best)))best=g;});return best;}
+  function peqFreq(f){var i=Math.round(200*Math.log(f/20)/Math.log(1000));i=Math.max(0,Math.min(200,i));return 20*Math.pow(1000,i/200);}
+  function noteName(f){var m=12*Math.log2(f/440)+69,n=Math.round(m),c=Math.round((m-n)*100);return NOTES[(n%12+12)%12]+(Math.floor(n/12)-1)+(Math.abs(c)>=10?(c>0?' +':' ')+c+'¢':'');}
+  function cents(a,b){return 1200*Math.log2(a/b);}
+
+  // Finds narrow, steady peaks that keep ringing. Pure logic so it can be tested without a mic.
+  var SENS={low:{prom:20,hold:1.0,grow:9},mid:{prom:15,hold:0.6,grow:6},high:{prom:11,hold:0.35,grow:4}};
+  function makeDetector(){
+    var tracks=[],sens=SENS.mid;
+    function peaks(db,binHz){
+      var kmin=Math.max(6,Math.floor(60/binHz)),kmax=Math.min(db.length-6,Math.floor(12000/binHz)),top=-Infinity,out=[],all=[];
+      for(var k=kmin;k<=kmax;k++)if(db[k]>top)top=db[k];
+      for(k=kmin;k<=kmax;k++){
+        var v=db[k];
+        if(!(v>db[k-1]&&v>=db[k+1])||v<-80||v<top-40)continue;
+        if(v>=db[k-2]&&v>=db[k+2])all.push({f:k*binHz,db:v});
+        if(v<top-30)continue;
+        var w=Math.max(8,Math.round(k*0.1)),sum=0,n=0;
+        for(var j=k-w;j<=k+w;j++){if(j<1||j>=db.length||Math.abs(j-k)<3)continue;sum+=db[j];n++;}
+        var prom=v-sum/n;
+        if(prom<sens.prom)continue;
+        // feedback is a pure tone: the spectrum drops away fast either side of it. Smeared peaks (vibrato, voices) don't.
+        if(v-Math.max(db[k-4],db[k+4],db[k-5],db[k+5])<Math.min(sens.prom,15))continue;
+        var a=db[k-1],c=db[k+1],d=a-2*v+c,off=d?0.5*(a-c)/d:0;
+        out.push({f:(k+off)*binHz,db:v,prom:prom});
+      }
+      out.sort(function(x,y){return y.db-x.db;});
+      out=out.slice(0,6);out.all=all;return out;
+    }
+    function harmonic(p,list){
+      // part of a musical note? another peak sits a whole-number ratio away (overtone or fundamental)
+      return list.some(function(q){if(q.db<p.db-25)return false;var r=q.f>p.f?q.f/p.f:p.f/q.f,n=Math.round(r);
+        return n>=2&&n<=8&&Math.abs(cents(r,n))<40;});
+    }
+    function frame(db,binHz,t){
+      var ps=peaks(db,binHz),hit=null,watch=null;
+      tracks.forEach(function(tr){tr.seen=false;});
+      ps.forEach(function(p){
+        var tr=null;
+        tracks.forEach(function(x){if(!x.seen&&Math.abs(cents(p.f,x.f))<40&&(!tr||Math.abs(cents(p.f,x.f))<Math.abs(cents(p.f,tr.f))))tr=x;});
+        if(!tr){tr={t0:t,fs:[],ls:[],max:-999,miss:0,flagged:false,harm:0,n:0};tracks.push(tr);}
+        tr.seen=true;tr.miss=0;tr.f=p.f;tr.n++;tr.last=t;
+        tr.fs.push(p.f);tr.ls.push({t:t,db:p.db});if(tr.fs.length>40){tr.fs.shift();}
+        while(tr.ls.length>2&&t-tr.ls[0].t>2)tr.ls.shift();
+        tr.max=Math.max(tr.max,p.db);tr.db=p.db;
+        if(harmonic(p,ps.all))tr.harm++;
+      });
+      tracks=tracks.filter(function(x){if(!x.seen)x.miss++;return x.miss<=3;});
+      tracks.forEach(function(tr){
+        if(!tr.seen)return;
+        var dur=t-tr.t0,fs=tr.fs.slice(-15),mean=fs.reduce(function(a,b){return a+b;},0)/fs.length;
+        var sd=Math.sqrt(fs.reduce(function(a,b){var c=cents(b,mean);return a+c*c;},0)/fs.length);
+        var steady=sd<10&&tr.harm<tr.n*0.5&&tr.db>tr.max-6;
+        var first=tr.ls[0],growing=dur>0.25&&tr.db-first.db>=sens.grow;
+        tr.f=mean;tr.sd=sd;
+        if(steady&&(dur>=sens.hold||growing)){
+          if(!tr.flagged){tr.flagged=true;tr.isNew=true;}
+          if(!hit||tr.db>hit.db)hit=tr;
+        }else if(steady&&dur>=sens.hold*0.4&&(!watch||tr.db>watch.db))watch=tr;
+      });
+      var newHit=hit&&hit.isNew?hit:null; if(hit)hit.isNew=false;
+      return {hit:hit,watch:watch,newHit:newHit,peaks:ps};
+    }
+    return {frame:frame,setSens:function(s){sens=SENS[s]||SENS.mid;},reset:function(){tracks=[];}};
+  }
+
+  var RKEY='dpga-ring-hist',rhist=(function(){var h=store(RKEY);return h&&h.day===new Date().toDateString()?h.items:[];})();
+  var det=makeDetector(),rctx=null,rstream=null,ran=null,rtimer=null,rbuf=null,wake=null,rsens='mid';
+  var rRead=$('rRead'),rSt=$('rSt'),rHz=$('rHz'),rSub=$('rSub'),rBands=$('rBands'),rcv=$('rcv'),rStart=$('rStart');
+  function saveRH(){store(RKEY,{day:new Date().toDateString(),items:rhist});}
+  function bandsHtml(f){return '<span>GEQ <b>'+fmtK(geqBand(f))+'</b></span><span>PEQ <b>'+fmtK(peqFreq(f))+'</b></span><span>Note <b>'+noteName(f)+'</b></span>';}
+  function renderRH(){
+    $('rHist').innerHTML=rhist.slice().sort(function(a,b){return b.t-a.t;}).map(function(h){
+      return '<div class="rh"><time>'+hhmm(h.t)+'</time><span class="f">'+fmtHz(h.f)+'</span><span class="m">GEQ <b>'+fmtK(geqBand(h.f))+'</b> · PEQ <b>'+fmtK(peqFreq(h.f))+'</b> · '+noteName(h.f)+'</span>'+(h.n>1?'<span class="n">×'+h.n+'</span>':'')+'<button type="button" data-rl="'+h.id+'">Log</button></div>';}).join('');
+    $('rNone').style.display=rhist.length?'none':'block';
+  }
+  function caught(f){
+    var h=null;rhist.forEach(function(x){if(Math.abs(cents(f,x.f))<50)h=x;});
+    if(h&&Date.now()-h.t<5000){h.t=Date.now();saveRH();return;}   // same ring still going: don't count it twice
+    if(h){h.n++;h.t=Date.now();h.f=(h.f*(h.n-1)+f)/h.n;}else{rhist.push({id:Date.now()+''+Math.round(f),t:Date.now(),f:f,n:1});if(rhist.length>12)rhist.shift();}
+    saveRH();renderRH();try{navigator.vibrate&&navigator.vibrate(120);}catch(e){}
+  }
+  $('rHist').addEventListener('click',function(e){var b=e.target.closest('[data-rl]');if(!b)return;var h=rhist.filter(function(x){return x.id===b.dataset.rl;})[0];if(!h)return;
+    log.push({t:h.t,k:'Feedback',ch:'',note:'Ringing at '+fmtHz(h.f)+' (GEQ '+fmtK(geqBand(h.f))+', PEQ '+fmtK(peqFreq(h.f))+', '+noteName(h.f)+')'+(h.n>1?', caught '+h.n+' times':'')});
+    log.sort(function(a,b){return a.t-b.t;});store(KEY,log);renderLog();toast('Added to the log');});
+  twoTap($('rClear'),'Clear',function(){rhist=[];saveRH();renderRH();});
+  $('rSens').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});rsens=b.dataset.s;det.setSens(rsens);det.reset();});
+
+  function setRead(state,f){
+    rRead.className='rread'+(state?' '+state:'');
+    if(state==='hit'){rSt.textContent='Ringing';rHz.textContent=fmtHz(f);rSub.textContent='Pull down the mic that is ringing';rBands.innerHTML=bandsHtml(f);rBands.hidden=false;}
+    else if(state==='watch'){rSt.textContent='Watching…';rHz.textContent=fmtHz(f);rSub.textContent='Not sure yet. Is it still ringing?';rBands.innerHTML=bandsHtml(f);rBands.hidden=false;}
+    else{rSt.textContent=rstream?'Listening':'Not listening';rHz.textContent='– – –';rSub.textContent=rstream?'No ringing heard':'Tap Start, then let it listen while it rings.';rBands.hidden=true;}
+  }
+  var lastHitT=-99,lastHitF=0;
+  function draw(db,binHz,res){
+    var w=rcv.clientWidth,h=rcv.clientHeight,dpr=window.devicePixelRatio||1;
+    if(rcv.width!==Math.round(w*dpr)){rcv.width=Math.round(w*dpr);rcv.height=Math.round(h*dpr);}
+    var g=rcv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    var lo=Math.log(60),span=Math.log(12000)-lo;function X(f){return (Math.log(f)-lo)/span*w;}function Y(v){return h-4-Math.max(0,Math.min(1,(v+100)/90))*(h-18);}
+    g.font='10px system-ui';g.fillStyle='#6b7280';g.strokeStyle='#2c313c';g.lineWidth=1;
+    [100,250,500,1000,2000,4000,8000].forEach(function(f){var x=X(f);g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();g.fillText(fmtK(f),x+2,11);});
+    if(db){g.strokeStyle='#9aa1ae';g.beginPath();for(var px=0;px<w;px++){var f=Math.exp(lo+px/w*span),k=Math.round(f/binHz),m=db[k];for(var j=k+1;j<Math.round(Math.exp(lo+(px+1)/w*span)/binHz);j++)m=Math.max(m,db[j]);px?g.lineTo(px,Y(m)):g.moveTo(px,Y(m));}g.stroke();}
+    if(res&&(res.hit||res.watch)){var t=res.hit||res.watch,x=X(t.f);g.fillStyle=res.hit?'#e5534b':'#e0a526';g.beginPath();g.moveTo(x-6,Y(t.db)-12);g.lineTo(x+6,Y(t.db)-12);g.lineTo(x,Y(t.db)-3);g.fill();}
+  }
+  function loop(){
+    if(!ran)return;
+    ran.getFloatFrequencyData(rbuf);
+    var binHz=rctx.sampleRate/ran.fftSize,t=rctx.currentTime||performance.now()/1000,res=det.frame(rbuf,binHz,t);
+    if(res.newHit)caught(res.newHit.f);
+    if(res.hit){lastHitT=t;lastHitF=res.hit.f;setRead('hit',res.hit.f);}
+    else if(t-lastHitT<2.5){setRead('hit',lastHitF);}   // hold the red readout a moment so it can be read
+    else if(res.watch)setRead('watch',res.watch.f);
+    else setRead('');
+    draw(rbuf,binHz,res);
+  }
+  function noMic(msg){var b=$('rNoMic');b.innerHTML=msg;b.hidden=false;}
+  function startRing(){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AC){
+      noMic('<b>The mic can’t be used from here.</b> Open the app from the web link <a href="https://mastersymp.github.io/dpga-audio/" target="_blank" rel="noopener">mastersymp.github.io/dpga-audio</a> or the installed DPGA Audio icon, in Chrome or Safari (not inside WhatsApp or a downloaded file).');return;}
+    rStart.disabled=true;rStart.textContent='Starting…';
+    try{rctx=new AC();}catch(e){rctx=null;}
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+      if(!rctx){s.getTracks().forEach(function(x){x.stop();});throw new Error('no audio');}
+      rstream=s;if(rctx.resume)rctx.resume();
+      ran=rctx.createAnalyser();ran.fftSize=8192;ran.smoothingTimeConstant=0;ran.minDecibels=-120;ran.maxDecibels=0;
+      rctx.createMediaStreamSource(s).connect(ran);rbuf=new Float32Array(ran.frequencyBinCount);
+      det.reset();lastHitT=-99;rtimer=setInterval(loop,50);$('rNoMic').hidden=true;
+      rStart.disabled=false;rStart.textContent='Stop';rStart.classList.remove('primary');setRead('');
+      try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}catch(e){}
+    }).catch(function(err){
+      stopRing();
+      noMic(err&&err.name==='NotAllowedError'?'<b>Microphone blocked.</b> Allow the mic for this site in your browser settings (iPhone: Settings › Safari › Microphone; Android: tap the lock icon by the address), then tap Start again.':'<b>Couldn’t start the mic.</b> Close other apps using it and try again.');
+    });
+  }
+  function stopRing(){
+    clearInterval(rtimer);rtimer=null;ran=null;
+    if(rstream){rstream.getTracks().forEach(function(x){x.stop();});rstream=null;}
+    if(rctx){try{rctx.close();}catch(e){}rctx=null;}
+    if(wake){try{wake.release();}catch(e){}wake=null;}
+    rStart.disabled=false;rStart.textContent='Start listening';rStart.classList.add('primary');lastHitT=-99;setRead('');draw(null);
+  }
+  rStart.addEventListener('click',function(){rstream?stopRing():startRing();});
+  document.addEventListener('visibilitychange',function(){if(document.hidden&&rstream)stopRing();});
+  window.dpgaRingStop=function(){if(rstream||rctx)stopRing();};
+  window.dpgaRingTest={makeDetector:makeDetector,geqBand:geqBand,peqFreq:peqFreq,noteName:noteName};
+  if(location.hash==='#ring')setTimeout(function(){show('v-ring');},0);
+  renderRH();
+
   renderLog();
 })();
 </script>
