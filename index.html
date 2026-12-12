@@ -214,6 +214,12 @@
   .field select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
   .bdev{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--muted);margin:0 0 12px;white-space:pre-wrap;word-break:break-word}
   .bq{background:#1d2c3d;border:1px solid #2f4a66;color:#bcd9f5;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+  .upbar{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:10;background:var(--accent);color:#141414;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .upbar span{flex:1}
+  .upbar button{background:#141414;color:var(--accent);border:0;border-radius:8px;padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer}
+  .upbox{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 4px}
+  .upbox div{flex:1;font-size:13.5px;color:var(--muted)}
+  .upbox b{color:var(--text);display:block;font-size:15px}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:var(--text);color:#111;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;white-space:nowrap}
   .toast.show{opacity:1}
@@ -685,6 +691,8 @@
       <p class="note" style="margin-bottom:0">Then open it from the <b>DPGA Audio</b> icon on your home screen. It works offline, and updates itself when you're online.</p>
     </div>
   </details>
+  <div class="section-title">App</div>
+  <div class="upbox"><div><b>App version</b><span id="upVer">checking…</span></div><button type="button" class="btn primary" id="upBtn">Check for updates</button></div>
   <div class="section-title">Tools</div>
   <div class="links">
     <a href="#ring" data-go="v-ring"><div class="ic" style="background:#3a1f1f;color:#ff9b94">Hz</div><div><b>Feedback finder</b><span>Hold the phone up while something rings. It tells you the frequency and the X32 EQ band.</span></div></a>
@@ -844,6 +852,7 @@
   <button data-v="v-more" data-t="Links &amp; reference"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="upbar" id="upBar" hidden><span>A new version of the app is ready.</span><button type="button" id="upNow">Update</button></div>
 
 <script>
 (function(){
@@ -1380,7 +1389,7 @@
   var REPORT_URL='';
   /* Optional: an address for the "Use my email app" backup button. It is visible to anyone who views the page source. */
   var REPORT_EMAIL='';
-  var APP_VER='2026-12-12b';
+  var APP_VER='2026-12-12c';
   function $(id){return document.getElementById(id);}
   function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2200);}
   var QK='dpga-bug-queue',sev='Annoying',from='';
@@ -1463,6 +1472,50 @@
 })();
 </script>
 
+<script>
+/* ---------- updates ---------- */
+(function(){
+  function $(id){return document.getElementById(id);}
+  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2200);}
+  var btn=$('upBtn'),ver=$('upVer'),bar=$('upBar'),sw='serviceWorker' in navigator && /^https?:/.test(location.protocol);
+  var hadCtrl=sw&&!!navigator.serviceWorker.controller,checking=false;
+  function showVer(){
+    if(!window.caches){ver.textContent='Updated 12 Dec 2026';return;}
+    caches.keys().then(function(k){var v=k.filter(function(x){return /^dpga-audio-/.test(x);}).sort().pop();
+      ver.textContent=v?v.replace('dpga-audio-','').replace(/^(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)$/,'$3/$2/$1 $4:$5'):'Updated 12 Dec 2026';}).catch(function(){});
+  }
+  function ready(){bar.hidden=false;}
+  $('upNow').addEventListener('click',function(){location.reload();});
+  if(!sw){btn.addEventListener('click',function(){toast('Open the app from its web link to get updates');});showVer();return;}
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!hadCtrl){hadCtrl=true;return;}           /* first install, nothing to update */
+    if(checking){location.reload();return;}      /* user tapped Check for updates */
+    ready();                                      /* found in the background: let them pick the moment */
+  });
+  function check(){
+    return navigator.serviceWorker.getRegistration().then(function(reg){
+      if(!reg)return false;
+      return reg.update().then(function(){
+        var w=reg.installing||reg.waiting;
+        if(!w)return false;
+        if(w.state==='installed'||w.state==='activating'){return true;}
+        return new Promise(function(res){w.addEventListener('statechange',function(){if(w.state==='installed'||w.state==='activated')res(true);else if(w.state==='redundant')res(false);});setTimeout(function(){res(true);},15000);});
+      });
+    });
+  }
+  btn.addEventListener('click',function(){
+    if(!navigator.onLine){toast('No internet. Try again when you\'re online.');return;}
+    checking=true;btn.disabled=true;btn.textContent='Checking…';
+    check().then(function(found){
+      if(found){btn.textContent='Updating…';setTimeout(function(){location.reload();},1500);}
+      else{checking=false;btn.disabled=false;btn.textContent='Check for updates';toast('You have the latest version');}
+    }).catch(function(){checking=false;btn.disabled=false;btn.textContent='Check for updates';toast('Couldn\'t check. Try again later.');});
+  });
+  navigator.serviceWorker.ready.then(function(){setTimeout(showVer,1500);});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&navigator.onLine)check().catch(function(){});});
+  showVer();
+})();
+</script>
 <script>
 (function(){
   if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
