@@ -210,7 +210,11 @@
   .tabbar button.on{color:var(--accent)}
   .fab{position:fixed;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:7;background:var(--accent);color:#141414;border:0;border-radius:999px;padding:11px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;display:flex;align-items:center;gap:6px}
   .fab .badge{background:#141414;color:var(--accent);border-radius:999px;font-size:11px;padding:0 6px}
-  body[data-v="v-log"] .fab,body[data-v="v-ring"] .fab{display:none}
+  body[data-v="v-log"] .fab,body[data-v="v-ring"] .fab,body[data-v="v-bug"] .fab{display:none}
+  .field select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+  .bdev{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--muted);margin:0 0 12px;white-space:pre-wrap;word-break:break-word}
+  .bq{background:#1d2c3d;border:1px solid #2f4a66;color:#bcd9f5;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:var(--text);color:#111;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;white-space:nowrap}
   .toast.show{opacity:1}
   @media (prefers-reduced-motion: reduce){ .dot{display:none} }
@@ -684,6 +688,7 @@
   <div class="section-title">Tools</div>
   <div class="links">
     <a href="#ring" data-go="v-ring"><div class="ic" style="background:#3a1f1f;color:#ff9b94">Hz</div><div><b>Feedback finder</b><span>Hold the phone up while something rings. It tells you the frequency and the X32 EQ band.</span></div></a>
+    <a href="#report" data-go="v-bug"><div class="ic" style="background:#3a2a12;color:#ffd79a">!</div><div><b>Report a problem with this app</b><span>Something broke, looked wrong or got in the way? Tell MSP in under a minute.</span></div></a>
   </div>
   <div class="section-title">Links</div>
   <div class="links">
@@ -769,6 +774,28 @@
   </details>
 </div>
 
+<!-- REPORT A PROBLEM -->
+<div class="view" id="v-bug">
+  <p class="note" style="margin:4px 2px 12px">For problems with <b>this app</b>, not the sound system. A sound problem during service goes in the <b>Log</b> instead.</p>
+  <div class="bq" id="bQueued" hidden></div>
+  <div class="field"><label for="bWhere">Where in the app?</label>
+    <select id="bWhere">
+      <option>Fix it (troubleshooting)</option><option>Checklist</option><option>Podium</option><option>Patch list</option><option>Signal flow</option><option>More / links</option><option>Feedback finder</option><option>Log</option><option>Practice console</option><option>Installing or updating the app</option><option>Somewhere else</option>
+    </select></div>
+  <div class="field"><label>How bad?</label>
+    <div class="chips" id="bSev" style="margin:0"><button type="button" data-s="Couldn't use it">Couldn't use it</button><button type="button" class="on" data-s="Annoying">Annoying</button><button type="button" data-s="Small thing / idea">Small thing / idea</button></div></div>
+  <div class="field"><label for="bWhat">What happened?</label><textarea id="bWhat" style="min-height:96px" placeholder="e.g. Tapped Start on the feedback finder and nothing happened. Or: the patch list says ch18 is the podium but it's the headset."></textarea></div>
+  <div class="field"><label for="bName">Your name (optional, so MSP can ask you more)</label><input id="bName" autocomplete="name" placeholder="e.g. Sam"></div>
+  <div class="hp" aria-hidden="true"><label for="bHp">Leave empty</label><input id="bHp" tabindex="-1" autocomplete="off"></div>
+  <div class="field"><label>Sent with your report</label><div class="bdev" id="bDev"></div></div>
+  <div class="row" style="margin-top:0">
+    <button class="btn primary" id="bSend" type="button">Send report</button>
+    <button class="btn" id="bMail" type="button" hidden>Use my email app</button>
+    <button class="btn" id="bShare" type="button">Share / copy</button>
+  </div>
+  <p class="note" style="margin:10px 2px 0">No signal? Tap Send anyway. It's kept on this phone and goes the next time you're online with the app open.</p>
+</div>
+
 <!-- LOG -->
 <div class="view" id="v-log">
   <div class="section-title">Log a problem <span class="note" id="clock"></span></div>
@@ -832,7 +859,9 @@
   var tabbar=$('tabbar');
   function show(v){
     [].forEach.call(document.querySelectorAll('.view'),function(x){x.classList.toggle('on',x.id===v);});
-    var title=v==='v-ring'?'Feedback finder':'Log';
+    var cur=document.body.dataset.v; if(cur!=='v-more'&&cur!=='v-bug') window.dpgaLastView=cur;
+    if(v==='v-bug' && window.dpgaBugOpen) window.dpgaBugOpen(window.dpgaLastView||'v-fix');
+    var title=v==='v-ring'?'Feedback finder':v==='v-bug'?'Report a problem':'Log';
     [].forEach.call(tabbar.children,function(b){var on=b.dataset.v===v;b.classList.toggle('on',on);if(on)title=b.dataset.t;});
     $('vtitle').innerHTML=title; document.body.dataset.v=v; window.scrollTo(0,0);
     if(v==='v-flow') startFlow(); else stopTrace();
@@ -1342,6 +1371,82 @@
   renderRH();
 
   renderLog();
+})();
+</script>
+<script>
+/* ---------- report a problem ---------- */
+(function(){
+  /* Paste the Google Apps Script web app URL here (ends in /exec). Leave '' to use the email-app button only. */
+  var REPORT_URL='';
+  /* Optional: an address for the "Use my email app" backup button. It is visible to anyone who views the page source. */
+  var REPORT_EMAIL='';
+  var APP_VER='2026-12-12b';
+  function $(id){return document.getElementById(id);}
+  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2200);}
+  var QK='dpga-bug-queue',sev='Annoying',from='';
+  var where={'v-fix':0,'v-sun':1,'v-pod':2,'v-patch':3,'v-flow':4,'v-more':5,'v-ring':6,'v-log':7};
+  function q(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(QK)||'[]');localStorage.setItem(QK,JSON.stringify(v));}catch(e){return [];}}
+  function device(){
+    var ua=navigator.userAgent||'',os='Unknown',br='Browser';
+    var m;
+    if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){m=ua.match(/OS (\d+)[_.](\d+)/);os=(/iPad/.test(ua)||/Macintosh/.test(ua)?'iPad':'iPhone')+(m?' iOS '+m[1]+'.'+m[2]:'');}
+    else if(/Android/.test(ua)){m=ua.match(/Android ([\d.]+)/);os='Android'+(m?' '+m[1]:'');}
+    else if(/Windows/.test(ua))os='Windows';else if(/Mac OS X/.test(ua))os='Mac';else if(/Linux/.test(ua))os='Linux';
+    if(/WhatsApp/.test(ua))br='WhatsApp in-app';else if(/FBAN|FBAV|Instagram/.test(ua))br='Facebook/Instagram in-app';
+    else if(/EdgA?\//.test(ua))br='Edge';else if(/SamsungBrowser/.test(ua))br='Samsung Internet';else if(/CriOS|Chrome\//.test(ua))br='Chrome';else if(/FxiOS|Firefox/.test(ua))br='Firefox';else if(/Safari/.test(ua))br='Safari';
+    var inst=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+    return {phone:os,browser:br+(inst?' (installed app)':' (web page)'),screen:screen.width+'x'+screen.height,app:APP_VER,online:navigator.onLine?'yes':'no',ua:ua};
+  }
+  function devText(d){return d.phone+' · '+d.browser+'\nScreen '+d.screen+' · App '+d.app;}
+  function build(){
+    var d=device();
+    return {when:new Date().toString(),where:$('bWhere').value,severity:sev,what:$('bWhat').value.trim(),name:$('bName').value.trim(),phone:d.phone,browser:d.browser,screen:d.screen,app:d.app,ua:d.ua,hp:$('bHp').value};
+  }
+  function asText(r){return 'DPGA Audio app problem report\n\nWhere: '+r.where+'\nHow bad: '+r.severity+'\nFrom: '+(r.name||'(not given)')+'\nWhen: '+r.when+'\n\nWhat happened:\n'+r.what+'\n\nPhone: '+r.phone+'\nBrowser: '+r.browser+'\nScreen: '+r.screen+'\nApp version: '+r.app+'\n'+r.ua;}
+  function post(r){
+    return fetch(REPORT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r)});
+  }
+  function showQueue(){var n=q().length,b=$('bQueued');b.hidden=!n;b.textContent=n?(n===1?'1 report is':n+' reports are')+' waiting on this phone and will send when you\'re online.':'';}
+  function flush(){
+    if(!REPORT_URL||!navigator.onLine)return;
+    var list=q();if(!list.length)return;
+    var r=list[0];
+    post(r).then(function(){var l=q();l.shift();q(l);showQueue();if(l.length)flush();else toast('Waiting report sent');}).catch(function(){});
+  }
+  function reset(){$('bWhat').value='';}
+  function mailto(r){location.href='mailto:'+REPORT_EMAIL+'?subject='+encodeURIComponent('DPGA app problem: '+r.where)+'&body='+encodeURIComponent(asText(r));}
+  function share(r){
+    var txt=asText(r);
+    if(navigator.share){navigator.share({title:'DPGA app problem',text:txt}).catch(function(){});return;}
+    try{navigator.clipboard.writeText(txt).then(function(){toast('Copied. Paste it to MSP.');});}catch(e){toast('Copy failed');}
+  }
+  function need(){if(!$('bWhat').value.trim()){toast('Say what happened first');$('bWhat').focus();return false;}return true;}
+
+  $('bSev').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(this.children,function(x){x.classList.remove('on');});b.classList.add('on');sev=b.dataset.s;});
+  try{$('bName').value=localStorage.getItem('dpga-bug-name')||'';}catch(e){}
+  $('bName').addEventListener('change',function(){try{localStorage.setItem('dpga-bug-name',this.value.trim());}catch(e){}});
+  if(REPORT_EMAIL)$('bMail').hidden=false;
+  if(!REPORT_URL&&REPORT_EMAIL){$('bSend').hidden=true;$('bMail').classList.add('primary');$('bMail').textContent='Send by email';}
+
+  $('bSend').addEventListener('click',function(){
+    if(!need())return;var r=build();
+    if(!REPORT_URL){share(r);return;}
+    if(!navigator.onLine){var l=q();l.push(r);q(l);showQueue();reset();toast('Saved. It sends when you\'re online.');return;}
+    var btn=this;btn.disabled=true;btn.textContent='Sending…';
+    post(r).then(function(){reset();toast('Sent. Thank you!');})
+      .catch(function(){var l=q();l.push(r);q(l);showQueue();reset();toast('Saved. It sends when you\'re online.');})
+      .finally(function(){btn.disabled=false;btn.textContent='Send report';});
+  });
+  $('bMail').addEventListener('click',function(){if(need())mailto(build());});
+  $('bShare').addEventListener('click',function(){if(need())share(build());});
+  window.addEventListener('online',flush);
+
+  window.dpgaBugOpen=function(prev){
+    from=prev;if(prev in where)$('bWhere').selectedIndex=where[prev];
+    $('bDev').textContent=devText(device());showQueue();flush();
+  };
+  if(location.hash==='#report')setTimeout(function(){var b=document.querySelector('[data-go="v-bug"]');if(b)b.click();},0);
+  showQueue();flush();
 })();
 </script>
 <script>
